@@ -7,7 +7,7 @@ import lombok.Data;
 @Data
 public class journalModel {
 
-    private long id;
+    private long user_id;
     private String email;
     private String subject;
     private String content;

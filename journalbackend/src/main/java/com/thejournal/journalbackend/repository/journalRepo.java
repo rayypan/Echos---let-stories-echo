@@ -35,7 +35,7 @@ public class journalRepo {
         return j;
     }
 
-    public long create(String email,
+    public boolean create(String email,
             String content, String subject,
             LocalDate journalCreatedAt,
             LocalDate journalUpdatedAt) {
@@ -51,14 +51,16 @@ public class journalRepo {
             throw new CustomException(404, "Failed to Create Record!");
         }
 
-        sql = String.format("""
+        return true;
+
+        /**sql = String.format("""
                 SELECT journalno FROM %s
                 WHERE subject = ?;
                 """, Constants.TableName.JOURNAL);
 
         List<Long> journalNo = jdbcTemplate.query(sql, (row, rn) -> row.getLong("id"), subject);
 
-        return journalNo.get(0);
+        return journalNo.get(0);**/
 
     }
 
@@ -88,6 +90,23 @@ public class journalRepo {
         } else {
             return id.get(0);
         }
+    }
+
+    public boolean setjournalId(String email,String subject,long id){
+        String sql=String.format("""
+                UPDATE %s
+                SET
+                id = ?
+                WHERE SUBJECT = ?
+                AND email = ?;
+                """,Constants.TableName.JOURNAL);
+
+                int rows = jdbcTemplate.update(sql,id,subject,email);
+                if(rows==0){
+                    throw new CustomException(404,"Failed to Create Registration Number");
+                }
+
+                return true;
     }
 
     public String getEmail(long id) {
