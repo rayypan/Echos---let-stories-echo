@@ -1,15 +1,17 @@
 package com.thejournal.journalbackend.model;
 
-import java.time.LocalDateTime;
+import java.time.LocalDate;
 
 import lombok.Data;
 
 @Data
-public class userModel {
+public class UserModel {
 
     private String email;
     private String name;
-    private LocalDateTime usercreatedAt;
+    private String password;
+    private long userid;
+    private LocalDate usercreatedAt;
 
-    private journalModel journal;
+    private JournalModel journal;
 }

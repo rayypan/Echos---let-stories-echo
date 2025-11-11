@@ -9,21 +9,22 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
-import com.thejournal.journalbackend.model.journalModel;
+import com.thejournal.journalbackend.model.JournalModel;
+import com.thejournal.journalbackend.model.UserModel;
 import com.thejournal.journalbackend.util.Constants;
 import com.thejournal.journalbackend.util.CustomException;
 
 @Repository
 
-public class journalRepo {
+public class JournalRepo {
 
     @Autowired
     private JdbcTemplate jdbcTemplate;
 
-    public journalModel RowMapper(ResultSet row) throws SQLException {
-        journalModel j = new journalModel();
+    public UserModel RowMapper(ResultSet row) throws SQLException {
+        JournalModel j = new JournalModel();
 
-        j.setId(row.getLong("id"));
+        j.setUserid(row.getLong("userid"));
         j.setContent(row.getString("content"));
         j.setEmail(row.getString("email"));
         j.setSubject(row.getString("subject"));
@@ -32,90 +33,91 @@ public class journalRepo {
         j.setJournalUpdatedAt(row.getObject("journal_updatedAt", LocalDate.class));
         j.setJournalRemindAt(row.getObject("journal_remindAt", LocalDate.class));
 
-        return j;
+        UserModel u = new UserModel();
+        u.setEmail(row.getString("email"));
+        u.setName(row.getString("name"));
+        u.setPassword(row.getString("password"));
+        u.setUserid(row.getLong("userid"));
+        u.setUsercreatedAt(row.getObject("user_createdAt", LocalDate.class));
+        u.setJournal(j);
+
+        return u;
+
     }
 
     public boolean create(String email,
             String content, String subject,
             LocalDate journalCreatedAt,
-            LocalDate journalUpdatedAt) {
+            LocalDate journalUpdatedAt, long userid) {
 
         String sql = String.format("""
             INSERT INTO %s
-            (email,content,subject,journal_createdAt,journal_updatedAt)
-            VALUES(?,?,?,?,?);
+            (email,content,subject,journal_createdAt,journal_updatedAt,userid)
+            VALUES(?,?,?,?,?,?);
             """, Constants.TableName.JOURNAL);
 
-        int rows = jdbcTemplate.update(sql, email, content, subject, journalCreatedAt, journalUpdatedAt);
+        int rows = jdbcTemplate.update(sql, email, content, subject, journalCreatedAt, journalUpdatedAt, userid);
         if (rows == 0) {
             throw new CustomException(404, "Failed to Create Record!");
         }
 
         return true;
 
-        /**sql = String.format("""
-                SELECT journalno FROM %s
-                WHERE subject = ?;
-                """, Constants.TableName.JOURNAL);
-
-        List<Long> journalNo = jdbcTemplate.query(sql, (row, rn) -> row.getLong("id"), subject);
-
-        return journalNo.get(0);**/
-
     }
 
-    public long getIdbyjournalNo(long journalNo){
+    public long getUserIdbyjournalNo(long journalNo) {
         String sql = String.format("""
-                SELECT id FROM %s
+                SELECT userid FROM %s
                 WHERE journalno = ?;
                 """, Constants.TableName.JOURNAL);
 
-                List<Long> id = jdbcTemplate.query(sql, (row,rn)->row.getLong("id"),journalNo);
-                if(id.isEmpty()){
-                    throw new CustomException(404,"Id or Journal No doesnot exist!");
-                }
-                return id.get(0);
+        List<Long> userid = jdbcTemplate.query(sql, (row, rn) -> row.getLong("userid"), journalNo);
+        if (!userid.isEmpty()) {
+        } else {
+            throw new CustomException(404, "Id or Journal No doesnot exist!");
+        }
+        return userid.get(0);
     }
 
     //This method can be used to check if the person exists and return the id if he exists
     public long getId(String email) {
         String sql = String.format("""
-                SELECT id from %s
+                SELECT userid from %s
                 WHERE email = ?;
                 """, Constants.TableName.JOURNAL);
 
-        List<Long> id = jdbcTemplate.query(sql, (row, rn) -> row.getLong("id"), email);
-        if (id.isEmpty()) {
+        List<Long> userid = jdbcTemplate.query(sql, (row, rn) -> row.getLong("userid"), email);
+        if (userid.isEmpty()) {
             return 0;
         } else {
-            return id.get(0);
+            return userid.get(0);
         }
     }
 
-    public boolean setjournalId(String email,String subject,long id){
-        String sql=String.format("""
+    public boolean setjournalId(String email, String subject, long userid) {
+        String sql = String.format("""
                 UPDATE %s
                 SET
-                id = ?
-                WHERE SUBJECT = ?
+                userid = ?
+                WHERE subject = ?
                 AND email = ?;
-                """,Constants.TableName.JOURNAL);
-
-                int rows = jdbcTemplate.update(sql,id,subject,email);
-                if(rows==0){
-                    throw new CustomException(404,"Failed to Create Registration Number");
-                }
-
-                return true;
-    }
-
-    public String getEmail(long id) {
-        String sql = String.format("""
-                SELECT email from %s
-                WHERE id = ?;
                 """, Constants.TableName.JOURNAL);
 
-        List<String> email = jdbcTemplate.query(sql, (row, rn) -> row.getString("email"), id);
+        int rows = jdbcTemplate.update(sql, userid, subject, email);
+        if (rows == 0) {
+            throw new CustomException(404, "Failed to Create Registration Number");
+        }
+
+        return true;
+    }
+
+    public String getEmail(long userid) {
+        String sql = String.format("""
+                SELECT email from %s
+                WHERE userid = ?;
+                """, Constants.TableName.JOURNAL);
+
+        List<String> email = jdbcTemplate.query(sql, (row, rn) -> row.getString("email"), userid);
         if (email.isEmpty()) {
             throw new CustomException(404, "Failed to Fetch Email");
         } else {
@@ -123,24 +125,36 @@ public class journalRepo {
         }
     }
 
-    public List<journalModel> journalRecord(long id,long journalNo) {
+    public List<UserModel> journalRecord(long userid, long journalNo) {
 
         String sql = String.format("""
-                                    SELECT * FROM %s
-                                    WHERE id = ?   
-                                     """, Constants.TableName.JOURNAL);
+            SELECT 
+                u.userid,
+                u.email,
+                u.name,
+                u.password,
+                u.user_createdAt,
+                j.journalno,
+                j.subject,
+                j.content,
+                j.journal_createdAt,
+                j.journal_updatedAt,
+                j.journal_remindAt
+            FROM %s u
+            JOIN %s j ON u.userid = j.userid
+            WHERE u.userid = ? AND j.journalno = ?
+            """, Constants.TableName.USER, Constants.TableName.JOURNAL);
 
-        List<journalModel> journals = jdbcTemplate.query(sql, (row, rn) -> RowMapper(row), id);
+        List<UserModel> journals = jdbcTemplate.query(sql, (row, rn) -> RowMapper(row), userid, journalNo);
 
         if (journals.isEmpty()) {
-            throw new CustomException(404, "No Records Exists");
+            throw new CustomException(404, "No Records Exist");
         }
 
         return journals;
-
     }
 
-    public boolean update(String subject, String content, long id,long journalNo) {
+    public boolean update(String subject, String content, long userid, long journalNo) {
 
         String sql;
         if (subject != null) {
@@ -148,10 +162,11 @@ public class journalRepo {
                     UPDATE %s 
                     SET 
                     subject = ?
-                    WHERE id = ?
+                    WHERE userid = ?
+                    AND journalno = ?;
                     """, Constants.TableName.JOURNAL);
 
-            int rows = jdbcTemplate.update(sql, subject, id);
+            int rows = jdbcTemplate.update(sql, subject, userid, journalNo);
             if (rows == 0) {
                 throw new CustomException(404, "Failed to Update Subject!");
             }
@@ -162,10 +177,11 @@ public class journalRepo {
                     UPDATE %s 
                     SET 
                     content = ?
-                    WHERE id = ?
+                    WHERE userid = ?
+                    AND journalno = ?;
                     """, Constants.TableName.JOURNAL);
 
-            int rows = jdbcTemplate.update(sql, content, id);
+            int rows = jdbcTemplate.update(sql, content, userid, journalNo);
             if (rows == 0) {
                 throw new CustomException(404, "Failed to Update Content!");
             }
@@ -178,18 +194,17 @@ public class journalRepo {
 
     }
 
-    public boolean delete(long id,long journalNo){
+    public boolean delete(long userid, long journalNo) {
         String sql = String.format("""
                 DELETE FROM %s
-                WHERE id =?
+                WHERE userid =?
                 AND journalno = ?;
-                """,Constants.TableName.JOURNAL);
+                """, Constants.TableName.JOURNAL);
 
-                int rows = jdbcTemplate.update(sql,id,journalNo);
-                if(rows==0){
-                    throw new CustomException(404,"Failed to Delete Record!");
-                }
-                return true;
-
+        int rows = jdbcTemplate.update(sql, userid, journalNo);
+        if (rows == 0) {
+            throw new CustomException(404, "Failed to Delete Record!");
+        }
+        return true;
     }
 }

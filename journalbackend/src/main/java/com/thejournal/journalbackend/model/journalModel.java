@@ -5,9 +5,9 @@ import java.time.LocalDate;
 import lombok.Data;
 
 @Data
-public class journalModel {
+public class JournalModel {
 
-    private long user_id;
+    private long userid;
     private String email;
     private String subject;
     private String content;
