@@ -1,6 +1,7 @@
 package com.thejournal.journalbackend.model;
 
 import java.time.LocalDate;
+import java.util.List;
 
 import lombok.Data;
 
@@ -13,5 +14,5 @@ public class UserModel {
     private long userid;
     private LocalDate usercreatedAt;
 
-    private JournalModel journal;
+    private List<JournalModel> journal;
 }

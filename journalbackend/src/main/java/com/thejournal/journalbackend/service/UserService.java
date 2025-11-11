@@ -16,9 +16,9 @@ public class UserService {
         return "Record Created Successfully!";
     }
 
-    public String updatePassword(String email){
+    public String updatePassword(String email,String password){
         long userid = userRepo.getUserId(email);
-        userRepo.updatePassword(email, userid);
+        userRepo.updatePassword(password, userid);
         return "Password Updated Successfully!";
     }
 
