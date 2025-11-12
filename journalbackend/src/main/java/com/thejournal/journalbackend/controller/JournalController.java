@@ -1,5 +1,6 @@
 package com.thejournal.journalbackend.controller;
 
+import java.time.LocalDate;
 import java.util.List;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -32,10 +33,9 @@ public class JournalController {
     @PostMapping("/api/journal/create-journal")
     public String createJournal(@RequestBody JournalDTO j) {
         journalService.create(j.email, j.content, j.subject);
-        
+
         return "Journal Creation Successfull";
     }
-    
 
     @PostMapping("/api/journal/update")
     public String update(@RequestBody JournalDTO j) {
@@ -48,11 +48,11 @@ public class JournalController {
     @PostMapping("/api/user/update-email-or-password")
     public String updateEmailOrPassword(@RequestBody JournalDTO j) {
 
-        if (j.email != null && j.newEmail !=null) {
-            userService.updateEmail(j.email,j.newEmail);
+        if (j.email != null && j.newEmail != null) {
+            userService.updateEmail(j.email, j.newEmail);
             return "Email Updated Successfully!";
         }
-        if (j.password != null && j.email!=null) {
+        if (j.password != null && j.email != null) {
             userService.updatePassword(j.email, j.password);
             return "Password Updated Successfully!";
         }
@@ -67,13 +67,21 @@ public class JournalController {
     }
 
     @DeleteMapping("/api/journal/delete")
-    public List<UserModel> delete(@RequestBody JournalDTO j ){
+    public List<UserModel> delete(@RequestBody JournalDTO j) {
         return journalService.delete(j.journalNo, j.email);
     }
 
+    @GetMapping("/api/journal/test-reminder")
+    public String testReminder() {
+        journalService.sendReminder();
+        return "Reminder emails sent (test mode)";
+    }
 
+    @PostMapping("/api/journal/remindAt")
+    public LocalDate setReminder(@RequestBody JournalDTO j) {
 
-   
-    
+        return journalService.setJournalReminder(j.remindAt, j.journalNo, j.email);
+
+    }
 
 }

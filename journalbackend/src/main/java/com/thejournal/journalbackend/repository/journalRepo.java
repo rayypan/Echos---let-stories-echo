@@ -47,7 +47,7 @@ public class JournalRepo {
 
     public boolean create(String email,
             String content, String subject,
-             long userid) {
+            long userid) {
 
         String sql = String.format("""
             INSERT INTO %s
@@ -186,7 +186,8 @@ public class JournalRepo {
                 throw new CustomException(404, "Failed to Update Content!");
             }
 
-        } if(content == null && subject == null) {
+        }
+        if (content == null && subject == null) {
             throw new CustomException(404, "Blank fields cannot updated!");
         }
 
@@ -207,6 +208,59 @@ public class JournalRepo {
         }
 
         return journalRecord(userid);
-        
+
+    }
+
+    public LocalDate setJournalReminder(LocalDate journalRemindAt, long journalNo, long userid) {
+        String sql = String.format("""
+                UPDATE %s
+                SET 
+                journal_remindAt = ?
+                WHERE journalno =?
+                AND userid = ?;
+                """, Constants.TableName.JOURNAL);
+
+        int rows = jdbcTemplate.update(sql, journalRemindAt, journalNo, userid);
+        if (rows == 0) {
+            throw new CustomException(404, "Failed to set reminder!");
+
+        }
+
+        sql = String.format("""
+        SELECT journal_remindAt
+        FROM %s
+        WHERE journalno = ?
+        AND userid = ?;
+        """, Constants.TableName.JOURNAL);
+
+        List<LocalDate> remindAt = jdbcTemplate.query(
+                sql,
+                (rs, rowNum) -> rs.getObject("journal_remindAt", LocalDate.class),
+                journalNo,
+                userid
+        );
+
+        return remindAt.get(0);
+    }
+
+    public List<JournalModel> getJournalsToRemind(LocalDate date) {
+
+        String sql = String.format("""
+                SELECT email, content, subject , journal_remindAt
+                FROM %s
+                WHERE journal_remindAt = ?;
+                """, Constants.TableName.JOURNAL);
+
+        List<JournalModel> reminder = jdbcTemplate.query(sql, (row, rn) -> {
+            JournalModel j = new JournalModel();
+            j.setContent(row.getString("content"));
+            j.setEmail(row.getString("email"));
+            j.setSubject(row.getString("subject"));
+            j.setJournalRemindAt(row.getObject("journal_remindAt", LocalDate.class));
+
+            return j;
+        }, date);
+
+        return reminder;
     }
 }
