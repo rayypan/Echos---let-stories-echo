@@ -48,14 +48,16 @@ public class JournalController {
     @PostMapping("/api/user/update-email-or-password")
     public String updateEmailOrPassword(@RequestBody JournalDTO j) {
 
-        if (j.email != null) {
-            userService.updateEmail(j.email);
+        if (j.email != null && j.newEmail !=null) {
+            userService.updateEmail(j.email,j.newEmail);
+            return "Email Updated Successfully!";
         }
-        if (j.password != null) {
-            userService.updatePassword(j.password, j.email);
+        if (j.password != null && j.email!=null) {
+            userService.updatePassword(j.email, j.password);
+            return "Password Updated Successfully!";
         }
 
-        return "Update Password or Email Successful!";
+        return "Blank Params Send!";
     }
 
     @GetMapping("/api/journal/read")

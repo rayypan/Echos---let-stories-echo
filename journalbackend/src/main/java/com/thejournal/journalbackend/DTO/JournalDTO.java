@@ -8,5 +8,6 @@ public class JournalDTO {
     public String subject;
     public String content;
     public long journalNo;
+    public String newEmail;
 
 }

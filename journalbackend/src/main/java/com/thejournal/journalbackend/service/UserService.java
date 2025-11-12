@@ -22,9 +22,9 @@ public class UserService {
         return "Password Updated Successfully!";
     }
 
-    public String updateEmail(String email){
+    public String updateEmail(String email,String newEmail){
         long userid = userRepo.getUserId(email);
-        userRepo.updateEmail(email, userid);
+        userRepo.updateEmail(newEmail, userid);
         return "Email updated successfully!";
     }
     
